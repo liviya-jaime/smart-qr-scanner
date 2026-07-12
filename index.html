@@ -212,13 +212,27 @@
     const resultElement = document.getElementById('scan-result');
     const historyListElement = document.getElementById('history-list');
 
+    // Tracking variables for duplicate prevention cooldown
+    let lastScannedText = "";
+    let lastScannedTime = 0;
+
     // Load existing history on startup
     document.addEventListener("DOMContentLoaded", renderHistory);
 
     function onScanSuccess(decodedText, decodedResult) {
+      const currentTime = Date.now();
+      
+      // Cooldown: Ignore identical scans within 3 seconds
+      if (decodedText === lastScannedText && (currentTime - lastScannedTime) < 3000) {
+        return; 
+      }
+
+      lastScannedText = decodedText;
+      lastScannedTime = currentTime;
+
       resultElement.innerText = `Latest Scan: ${decodedText}`;
       
-      // Save it immediately to Local Memory
+      // Save it once to Local Memory
       saveToHistory(decodedText);
 
       if (decodedText.startsWith('http://') || decodedText.startsWith('https://')) {
@@ -234,13 +248,11 @@
       
       const newEntry = {
         data: text,
-        time: new Date().toLocaleString()
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
       };
 
-      // Put latest scan at the top of the array
       history.unshift(newEntry);
       
-      // Keep only the top 20 items so it stays fast
       if(history.length > 20) history.pop();
 
       localStorage.setItem('qr_history', JSON.stringify(history));
@@ -267,6 +279,7 @@
       });
     }
 
+    // Clear function for button click
     function clearHistory() {
       localStorage.removeItem('qr_history');
       renderHistory();
@@ -283,4 +296,4 @@
     });
   </script>
 </body>
-</html>s
+</html>
