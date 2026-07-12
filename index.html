@@ -11,21 +11,24 @@
       background-color: #020617;
       display: flex;
       flex-direction: column;
-      justify-content: center;
       align-items: center;
-      height: 100vh;
+      min-height: 100vh;
       margin: 0;
+      padding: 20px;
+      box-sizing: border-box;
       font-family: system-ui, -apple-system, sans-serif;
+      color: #FFFFFF;
     }
 
     /* Outer App Box */
     .app-container {
       position: relative;
-      width: 400px;
-      height: 400px;
-      border-radius: 88px;
+      width: 350px;
+      height: 350px;
+      border-radius: 40px;
       overflow: hidden;
       box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.9);
+      margin-bottom: 20px;
     }
 
     /* LAYER 1: The Reader Box (Sits behind everything) */
@@ -39,7 +42,6 @@
       z-index: 1;
     }
     
-    /* Clean up internal library styles to keep it invisible */
     #reader video {
       object-fit: cover !important;
       width: 100% !important;
@@ -59,33 +61,105 @@
 
     /* 📊 Result Scanner Notification Bar */
     .result-popup {
-      margin-top: 25px;
       padding: 14px 24px;
       background: rgba(30, 41, 59, 0.7);
       border: 1px solid #00F0FF;
       color: #FFFFFF;
       border-radius: 20px;
       font-size: 14px;
+      width: 100%;
       max-width: 350px;
       text-align: center;
       word-break: break-all;
       box-shadow: 0 10px 25px rgba(0, 240, 255, 0.15);
       backdrop-filter: blur(10px);
-      opacity: 0;
-      transition: opacity 0.3s ease;
+      margin-bottom: 30px;
+      box-sizing: border-box;
     }
-    .result-popup.show {
-      opacity: 1;
+
+    /* 📜 SCAN HISTORY SECTION */
+    .history-container {
+      width: 100%;
+      max-width: 350px;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 24px;
+      padding: 20px;
+      box-sizing: border-box;
+      backdrop-filter: blur(10px);
+    }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 10px;
+    }
+
+    .history-header h3 {
+      margin: 0;
+      font-size: 18px;
+      color: #00F0FF;
+    }
+
+    .clear-btn {
+      background: transparent;
+      border: 1px solid #ef4444;
+      color: #ef4444;
+      padding: 6px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: all 0.2s;
+    }
+
+    .clear-btn:hover {
+      background: #ef4444;
+      color: white;
+    }
+
+    .history-list {
+      max-height: 250px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .history-item {
+      background: rgba(30, 41, 59, 0.5);
+      padding: 12px;
+      border-radius: 14px;
+      border-left: 4px solid #00F0FF;
+      font-size: 13px;
+    }
+
+    .history-item .data {
+      word-break: break-all;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+
+    .history-item .time {
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: #64748b;
+      font-size: 14px;
+      padding: 20px 0;
     }
   </style>
 </head>
 <body>
 
   <div class="app-container">
-    <!-- Automated Scanner Core -->
     <div id="reader"></div>
 
-    <!-- Your Custom Vector Scanning UI Overlay -->
     <div class="canvas-container">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
         <defs>
@@ -95,20 +169,14 @@
             <stop offset="85%" style="stop-color:#020617; stop-opacity:0.9" />  
             <stop offset="100%" style="stop-color:#000000; stop-opacity:1" /> 
           </radialGradient>
-
           <linearGradient id="cyberCornerGrad" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" style="stop-color:#00F0FF" />
-            <stop offset="30%" style="stop-color:#FFFFFF" />
-            <stop offset="70%" style="stop-color:#FFFFFF" />
             <stop offset="100%" style="stop-color:#00F0FF" />
           </linearGradient>
-
-          <filter id="pureBlueGlow" x="-30%" y="-150%" width="160%" height="400%">
-            <feGaussianBlur stdDeviation="12" result="wideBlur" />
-            <feGaussianBlur stdDeviation="4" result="tightBlur" />
+          <filter id="pureBlueGlow">
+            <feGaussianBlur stdDeviation="6" result="blur" />
             <feMerge>
-              <feMergeNode in="wideBlur" />
-              <feMergeNode in="tightBlur" />
+              <feMergeNode in="blur" />
               <feMergeNode in="SourceGraphic" />
             </feMerge>
           </filter>
@@ -116,76 +184,103 @@
         
         <rect width="512" height="512" fill="url(#bg3DGrad)"/>
 
-        <!-- Viewfinder Corners -->
         <g fill="none" stroke="url(#cyberCornerGrad)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" transform="translate(126, 128)">
           <path d="M 0 40 L 0 0 L 40 0" />
           <path d="M 260 40 L 260 0 L 220 0" />
           <path d="M 0 216 L 0 256 L 40 256" />
           <path d="M 260 216 L 260 256 L 220 256" />
-          
-          <!-- Cyber Grid Overlay elements -->
-          <g fill="#00F0FF" fill-opacity="0.95" stroke="none" transform="translate(45, 45)">
-            <path d="M 0 0 H 40 V 40 H 0 Z M 6 6 V 34 H 34 V 6 H 34 Z M 13 13 H 27 V 27 H 13 Z" fill-rule="evenodd"/>
-            <path d="M 0 130 H 40 V 170 H 0 Z M 6 136 V 164 H 34 V 136 H 34 Z M 13 143 H 27 V 157 H 13 Z" fill-rule="evenodd"/>
-            <path d="M 130 0 H 170 V 40 H 130 Z M 136 6 V 34 H 164 V 6 H 164 Z M 143 13 H 157 V 27 H 143 Z" fill-rule="evenodd"/>
-            <path d="M 130 130 H 170 V 170 H 130 Z M 136 136 V 164 H 164 V 136 H 164 Z M 143 143 H 157 V 157 H 143 Z" fill-rule="evenodd"/>
-            
-            <rect x="55" y="0" width="12" height="12" />
-            <rect x="55" y="24" width="24" height="12" />
-            <rect x="0" y="55" width="12" height="24" />
-            <rect x="24" y="55" width="12" height="12" />
-            <rect x="145" y="55" width="24" height="12" />
-            <rect x="130" y="80" width="12" height="24" />
-            <rect x="0" y="100" width="12" height="12" />
-            <rect x="155" y="115" width="12" height="24" />
-            <rect x="55" y="155" width="24" height="12" />
-            <rect x="95" y="155" width="12" height="12" />
-          </g>
-
-          <g transform="translate(48, 40)" fill="none" stroke="#CBD5E1" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M 50 115 L 114 115 C 120 115, 122 111, 122 105 L 122 75 C 122 69, 120 65, 114 65 L 102 65 L 97 55 L 67 55 L 62 65 L 50 65 C 44 65, 42 69, 42 75 L 42 105 C 42 111, 44 115, 50 115 Z" stroke-width="7" stroke-opacity="0.9" />
-            <circle cx="82" cy="90" r="15" stroke-width="7" stroke-opacity="0.9" />
-            <circle cx="82" cy="90" r="5" fill="#00F0FF" fill-opacity="0.2" stroke="#00F0FF" stroke-width="3" stroke-opacity="0.8" />
-          </g>
-
-          <line x1="-35" y1="130" x2="295" y2="130" stroke="#00F0FF" stroke-width="10" filter="url(#pureBlueGlow)" />
+          <line x1="-35" y1="130" x2="295" y2="130" stroke="#00F0FF" stroke-width="6" filter="url(#pureBlueGlow)" />
         </g>
       </svg>
     </div>
   </div>
 
-  <!-- Real-time Scan Result Display Card -->
-  <div id="scan-result" class="result-popup">Scan a QR code...</div>
+  <div id="scan-result" class="result-popup">Scan a QR code to begin...</div>
+
+  <!-- 📜 History Section Layout -->
+  <div class="history-container">
+    <div class="history-header">
+      <h3>Scan History</h3>
+      <button class="clear-btn" onclick="clearHistory()">Clear All</button>
+    </div>
+    <div id="history-list" class="history-list">
+      <!-- Items will pop up here dynamically -->
+    </div>
+  </div>
 
   <script>
     const resultElement = document.getElementById('scan-result');
+    const historyListElement = document.getElementById('history-list');
 
-    // 🎯 What happens immediately when a QR code is successfully identified
+    // Load existing history on startup
+    document.addEventListener("DOMContentLoaded", renderHistory);
+
     function onScanSuccess(decodedText, decodedResult) {
-      resultElement.innerText = `Decoded Data: ${decodedText}`;
-      resultElement.classList.add('show');
+      resultElement.innerText = `Latest Scan: ${decodedText}`;
       
-      // Optional: If the data scanned is a URL link, open it after 1.5 seconds!
+      // Save it immediately to Local Memory
+      saveToHistory(decodedText);
+
       if (decodedText.startsWith('http://') || decodedText.startsWith('https://')) {
         setTimeout(() => {
           window.location.href = decodedText;
-        }, 1500);
+        }, 2000);
       }
     }
 
-    // Initialize scanner with back-camera configuration parameters
+    // 💾 Storage Engine Logic
+    function saveToHistory(text) {
+      let history = JSON.parse(localStorage.getItem('qr_history')) || [];
+      
+      const newEntry = {
+        data: text,
+        time: new Date().toLocaleString()
+      };
+
+      // Put latest scan at the top of the array
+      history.unshift(newEntry);
+      
+      // Keep only the top 20 items so it stays fast
+      if(history.length > 20) history.pop();
+
+      localStorage.setItem('qr_history', JSON.stringify(history));
+      renderHistory();
+    }
+
+    function renderHistory() {
+      let history = JSON.parse(localStorage.getItem('qr_history')) || [];
+      historyListElement.innerHTML = '';
+
+      if (history.length === 0) {
+        historyListElement.innerHTML = '<div class="empty-state">No recent scans found</div>';
+        return;
+      }
+
+      history.forEach(item => {
+        const itemElement = document.createElement('div');
+        itemElement.className = 'history-item';
+        itemElement.innerHTML = `
+          <div class="data">${item.data}</div>
+          <div class="time">${item.time}</div>
+        `;
+        historyListElement.appendChild(itemElement);
+      });
+    }
+
+    function clearHistory() {
+      localStorage.removeItem('qr_history');
+      renderHistory();
+    }
+
+    // Initialize scanner setup
     const html5QrcodeScanner = new Html5Qrcode("reader");
-    
     html5QrcodeScanner.start(
-      { facingMode: "environment" }, // Target the rear camera
-      {
-        fps: 15,          // Scan rate checks per second
-        qrbox: { width: 250, height: 250 } // Targets scanning processing inside the UI window
-      },
+      { facingMode: "environment" },
+      { fps: 15, qrbox: { width: 220, height: 220 } },
       onScanSuccess
     ).catch(err => {
       console.error("Scanner startup failure: ", err);
     });
   </script>
 </body>
-</html>
+</html>s
