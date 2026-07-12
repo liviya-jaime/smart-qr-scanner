@@ -1,0 +1,16 @@
+{
+  "short_name": "QR Scanner",
+  "name": "Smart Cyber QR Scanner",
+  "icons": [
+    {
+      "src": "icon.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ],
+  "start_url": "/smart-qr-scanner/",
+  "background_color": "#020617",
+  "theme_color": "#00F0FF",
+  "display": "standalone",
+  "orientation": "portrait"
+}
