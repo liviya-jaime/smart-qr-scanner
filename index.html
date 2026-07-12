@@ -146,6 +146,17 @@
       margin-bottom: 4px;
     }
 
+    /* Style for history clickable links */
+    .history-item .data a {
+      color: #00F0FF;
+      text-decoration: none;
+      border-bottom: 1px dashed #00F0FF;
+    }
+
+    .history-item .data a:hover {
+      color: #38bdf8;
+    }
+
     .history-item .time {
       font-size: 11px;
       color: #94a3b8;
@@ -234,16 +245,18 @@
       lastScannedText = decodedText;
       lastScannedTime = currentTime;
 
-      resultElement.innerText = `Latest Scan: ${decodedText}`;
-      
-      // Save it once to Local Memory
-      saveToHistory(decodedText);
-
+      // Format output preview link if necessary
       if (decodedText.startsWith('http://') || decodedText.startsWith('https://')) {
+        resultElement.innerHTML = `Latest Scan: <a href="${decodedText}" target="_blank" style="color:#00F0FF;">${decodedText}</a>`;
         setTimeout(() => {
           window.location.href = decodedText;
         }, 2000);
+      } else {
+        resultElement.innerText = `Latest Scan: ${decodedText}`;
       }
+      
+      // Save it once to Local Memory
+      saveToHistory(decodedText);
     }
 
     // 💾 Storage Engine Logic
@@ -275,8 +288,15 @@
       history.forEach(item => {
         const itemElement = document.createElement('div');
         itemElement.className = 'history-item';
+        
+        // 🔗 Check if item data is a web link and wrap it in an anchor tag if true
+        let displayContent = item.data;
+        if (item.data.startsWith('http://') || item.data.startsWith('https://')) {
+          displayContent = `<a href="${item.data}" target="_blank">${item.data}</a>`;
+        }
+
         itemElement.innerHTML = `
-          <div class="data">${item.data}</div>
+          <div class="data">${displayContent}</div>
           <div class="time">${item.time}</div>
         `;
         historyListElement.appendChild(itemElement);
