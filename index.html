@@ -4,18 +4,21 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Smart QR Scanner App</title>
+  <!-- Load the open-source QR code scanning library -->
+  <script src="https://unpkg.com/html5-qrcode"></script>
   <style>
     body {
       background-color: #020617;
       display: flex;
+      flex-direction: column;
       justify-content: center;
       align-items: center;
       height: 100vh;
       margin: 0;
-      font-family: sans-serif;
+      font-family: system-ui, -apple-system, sans-serif;
     }
 
-    /* Outer App Container */
+    /* Outer App Box */
     .app-container {
       position: relative;
       width: 400px;
@@ -25,18 +28,25 @@
       box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.9);
     }
 
-    /* LAYER 1: The Live Camera Stream (Sits in the background) */
-    #camera-feed {
+    /* LAYER 1: The Reader Box (Sits behind everything) */
+    #reader {
       position: absolute;
       top: 0;
       left: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
+      width: 100% !important;
+      height: 100% !important;
+      border: none !important;
       z-index: 1;
     }
+    
+    /* Clean up internal library styles to keep it invisible */
+    #reader video {
+      object-fit: cover !important;
+      width: 100% !important;
+      height: 100% !important;
+    }
 
-    /* LAYER 2: Your Custom 3D SVG UI (Sits on top of the camera) */
+    /* LAYER 2: Your Custom 3D SVG UI Overlay */
     .canvas-container {
       position: absolute;
       top: 0;
@@ -44,29 +54,48 @@
       width: 100%;
       height: 100%;
       z-index: 2;
-      pointer-events: none; /* Allows interacting with layers underneath if needed */
+      pointer-events: none;
+    }
+
+    /* 📊 Result Scanner Notification Bar */
+    .result-popup {
+      margin-top: 25px;
+      padding: 14px 24px;
+      background: rgba(30, 41, 59, 0.7);
+      border: 1px solid #00F0FF;
+      color: #FFFFFF;
+      border-radius: 20px;
+      font-size: 14px;
+      max-width: 350px;
+      text-align: center;
+      word-break: break-all;
+      box-shadow: 0 10px 25px rgba(0, 240, 255, 0.15);
+      backdrop-filter: blur(10px);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    .result-popup.show {
+      opacity: 1;
     }
   </style>
 </head>
 <body>
 
   <div class="app-container">
-    <!-- Camera Feed Elements -->
-    <video id="camera-feed" autoplay playsinline muted></video>
+    <!-- Automated Scanner Core -->
+    <div id="reader"></div>
 
     <!-- Your Custom Vector Scanning UI Overlay -->
     <div class="canvas-container">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
         <defs>
-          <!-- Modified 3D Radial Background: Made semi-transparent at the center so the camera is visible! -->
           <radialGradient id="bg3DGrad" cx="50%" cy="50%" r="70%" fx="50%" fy="50%">
-            <stop offset="0%" style="stop-color:#1E293B; stop-opacity:0.2" />   
-            <stop offset="40%" style="stop-color:#0F172A; stop-opacity:0.6" />  
-            <stop offset="85%" style="stop-color:#020617; stop-opacity:0.95" />  
+            <stop offset="0%" style="stop-color:#1E293B; stop-opacity:0.1" />   
+            <stop offset="40%" style="stop-color:#0F172A; stop-opacity:0.5" />  
+            <stop offset="85%" style="stop-color:#020617; stop-opacity:0.9" />  
             <stop offset="100%" style="stop-color:#000000; stop-opacity:1" /> 
           </radialGradient>
 
-          <!-- 3D Cyberpunk Corner Gradient -->
           <linearGradient id="cyberCornerGrad" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" style="stop-color:#00F0FF" />
             <stop offset="30%" style="stop-color:#FFFFFF" />
@@ -74,7 +103,6 @@
             <stop offset="100%" style="stop-color:#00F0FF" />
           </linearGradient>
 
-          <!-- Laser Beam Glow -->
           <filter id="pureBlueGlow" x="-30%" y="-150%" width="160%" height="400%">
             <feGaussianBlur stdDeviation="12" result="wideBlur" />
             <feGaussianBlur stdDeviation="4" result="tightBlur" />
@@ -86,17 +114,16 @@
           </filter>
         </defs>
         
-        <!-- Ambient Glass Overlay Background -->
         <rect width="512" height="512" fill="url(#bg3DGrad)"/>
 
-        <!-- Target Box Corners -->
+        <!-- Viewfinder Corners -->
         <g fill="none" stroke="url(#cyberCornerGrad)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" transform="translate(126, 128)">
           <path d="M 0 40 L 0 0 L 40 0" />
           <path d="M 260 40 L 260 0 L 220 0" />
           <path d="M 0 216 L 0 256 L 40 256" />
           <path d="M 260 216 L 260 256 L 220 256" />
           
-          <!-- QR Code Layer Elements -->
+          <!-- Cyber Grid Overlay elements -->
           <g fill="#00F0FF" fill-opacity="0.95" stroke="none" transform="translate(45, 45)">
             <path d="M 0 0 H 40 V 40 H 0 Z M 6 6 V 34 H 34 V 6 H 34 Z M 13 13 H 27 V 27 H 13 Z" fill-rule="evenodd"/>
             <path d="M 0 130 H 40 V 170 H 0 Z M 6 136 V 164 H 34 V 136 H 34 Z M 13 143 H 27 V 157 H 13 Z" fill-rule="evenodd"/>
@@ -115,38 +142,50 @@
             <rect x="95" y="155" width="12" height="12" />
           </g>
 
-          <!-- Camera Frame Icon -->
           <g transform="translate(48, 40)" fill="none" stroke="#CBD5E1" stroke-linecap="round" stroke-linejoin="round">
             <path d="M 50 115 L 114 115 C 120 115, 122 111, 122 105 L 122 75 C 122 69, 120 65, 114 65 L 102 65 L 97 55 L 67 55 L 62 65 L 50 65 C 44 65, 42 69, 42 75 L 42 105 C 42 111, 44 115, 50 115 Z" stroke-width="7" stroke-opacity="0.9" />
             <circle cx="82" cy="90" r="15" stroke-width="7" stroke-opacity="0.9" />
             <circle cx="82" cy="90" r="5" fill="#00F0FF" fill-opacity="0.2" stroke="#00F0FF" stroke-width="3" stroke-opacity="0.8" />
           </g>
 
-          <!-- Moving 3D Laser Line -->
           <line x1="-35" y1="130" x2="295" y2="130" stroke="#00F0FF" stroke-width="10" filter="url(#pureBlueGlow)" />
         </g>
       </svg>
     </div>
   </div>
 
-  <!-- JavaScript to trigger camera stream hardware -->
+  <!-- Real-time Scan Result Display Card -->
+  <div id="scan-result" class="result-popup">Scan a QR code...</div>
+
   <script>
-    async function startCamera() {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ 
-          video: { facingMode: "environment" }, // Forces back camera on phones
-          audio: false 
-        });
-        const videoElement = document.getElementById('camera-feed');
-        videoElement.srcObject = stream;
-      } catch (err) {
-        console.error("Camera access denied or unavailable: ", err);
-        alert("Please enable camera access to run the scanner view.");
+    const resultElement = document.getElementById('scan-result');
+
+    // 🎯 What happens immediately when a QR code is successfully identified
+    function onScanSuccess(decodedText, decodedResult) {
+      resultElement.innerText = `Decoded Data: ${decodedText}`;
+      resultElement.classList.add('show');
+      
+      // Optional: If the data scanned is a URL link, open it after 1.5 seconds!
+      if (decodedText.startsWith('http://') || decodedText.startsWith('https://')) {
+        setTimeout(() => {
+          window.location.href = decodedText;
+        }, 1500);
       }
     }
 
-    // Run camera initialization instantly on load
-    window.addEventListener('DOMContentLoaded', startCamera);
+    // Initialize scanner with back-camera configuration parameters
+    const html5QrcodeScanner = new Html5Qrcode("reader");
+    
+    html5QrcodeScanner.start(
+      { facingMode: "environment" }, // Target the rear camera
+      {
+        fps: 15,          // Scan rate checks per second
+        qrbox: { width: 250, height: 250 } // Targets scanning processing inside the UI window
+      },
+      onScanSuccess
+    ).catch(err => {
+      console.error("Scanner startup failure: ", err);
+    });
   </script>
 </body>
 </html>
